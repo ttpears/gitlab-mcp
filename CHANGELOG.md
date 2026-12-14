@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Refresh locked `cross-spawn` to 7.1.2 to address Windows command/argument injection advisories in the MCP SDK dependency tree.
+- Refresh development `glob` to 14.0.9 and `minimatch` to 11.0.13 (including their matcher dependency) to address pattern expansion, matching, and memory-exhaustion advisories without changing dependency major versions.
+
 ## [4.0.0] - 2026-10-31
 
 ### Security
