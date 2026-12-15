@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Use `projectPath` and `iid` for `update_merge_request` title and description changes when the GitLab `MergeRequestUpdateInput` schema exposes both fields.
+
 ### Security
 - Refresh locked `cross-spawn` to 7.1.2 to address Windows command/argument injection advisories in the MCP SDK dependency tree.
 - Refresh development `glob` to 14.0.9 and `minimatch` to 11.0.13 (including their matcher dependency) to address pattern expansion, matching, and memory-exhaustion advisories without changing dependency major versions.

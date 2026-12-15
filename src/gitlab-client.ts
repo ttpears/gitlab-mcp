@@ -1403,7 +1403,10 @@ export class GitLabGraphQLClient {
               mergeRequestUpdate(input: $input) { mergeRequest { id iid title description } errors }
             }
           `;
-          const input: any = { mergeRequestId: mrId };
+          const inputFields = this.getTypeFields('MergeRequestUpdateInput');
+          const input: Record<string, string> = inputFields.includes('projectPath') && inputFields.includes('iid')
+            ? { projectPath, iid }
+            : { mergeRequestId: mrId };
           if (options.title) input.title = options.title;
           if (options.description) input.description = options.description;
           const res = await this.query(mutation, { input }, userConfig, true);
