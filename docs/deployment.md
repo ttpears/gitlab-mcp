@@ -22,7 +22,7 @@ docker run -d --name gitlab-mcp \
   --restart unless-stopped \
   -p 127.0.0.1:8008:8008 \
   -e GITLAB_URL=https://gitlab.com \
-  ghcr.io/ttpears/gitlab-mcp:4.0.0
+  ghcr.io/ttpears/gitlab-mcp:4.1.0
 curl --fail http://localhost:8008/health
 docker logs --tail 50 gitlab-mcp
 ```
@@ -33,7 +33,7 @@ To run with npm instead:
 
 ```bash
 MCP_TRANSPORT=http GITLAB_MCP_PORT=8008 NODE_ENV=production \
-  npx -y @ttpears/gitlab-mcp-server@4.0.0
+  npx -y @ttpears/gitlab-mcp-server@4.1.0
 ```
 
 The HTTP listener binds through Express without a configurable loopback-only host. Apply host firewall or proxy/container network controls when running outside Docker.

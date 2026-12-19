@@ -14,6 +14,22 @@ The examples below show the tool **name** followed by its **arguments**, not an 
 
 Use the actual default branch/ref returned by your project rather than assuming `main`. Tools taking `fullPath` or `projectPath` expect the complete namespace path, not a GitLab web URL. A group path is not a project path; use `get_group_projects` for group discovery.
 
+## Trace code and history
+
+Ask for the `trace-code` prompt or call these read-only tools directly. For example, to investigate a retry policy in a project, start with a symbol name and use the returned path and preview to choose a line range.
+
+1. `search_code` — `{"projectPath":"engineering/payments","searchTerm":"retryDelay","ref":"main"}`
+2. `get_file_lines` — `{"projectPath":"engineering/payments","filePath":"src/retry.ts","ref":"main","startLine":20,"lineCount":40}`
+3. `list_repository_commits` — `{"projectPath":"engineering/payments","path":"src/retry.ts","ref":"abc1234","perPage":5}`
+
+Replace `abc1234` with the excerpt's `commitId` to keep history and subsequent reads on that revision. Follow `webUrl` to the exact lines. Set `startLine` to `nextStartLine` until it is null. Lines start at 1 and `endLine` is inclusive. An empty file returns empty content and `endLine: 0`.
+
+Excerpts contain up to 500 whole UTF-8 lines within 32 KiB. GitLab still sends the full base64 file to the server, so the upstream byte limit applies before slicing. Binary files and single lines beyond the excerpt limit produce a tool error. For full contents use `get_file_content`.
+
+Search uses GitLab's project blob search. Available refs and indexing depend on the instance and search backend. A hit may be a filename or a snippet with surrounding context. Verify the match in the source before citing it. Use `browse_repository` when search is unavailable.
+
+Search and history return one page at a time. Keep the filters and `perPage` fixed and pass `nextPage` as `page` until null. If a proxy removes GitLab's pagination headers, a full page suggests one more request, which may be empty. Omit `path` for project-wide history.
+
 ## Find your issues
 
 Call `get_current_user` with `{}` to obtain the username, then:
@@ -126,7 +142,7 @@ Use returned achievement/award IDs for later operations. Recipient previews are 
 ## Result contracts and errors
 
 - Successful results include JSON text in `content`. Object results also include `structuredContent`; arrays and primitives do not. Empty/204 results are represented as text `null`.
-- Ten tools currently declare output schemas. Those outputs are validated before returning; this does not imply every tool has a declared output schema. The generated reference marks each one.
+- Thirteen tools currently declare output schemas. Those outputs are validated before returning; this does not imply every tool has a declared output schema. The generated reference marks each one.
 - Invalid arguments and GitLab execution failures return a tool result with `isError: true` and a text message. Inspect that flag even if the HTTP request succeeded.
 - Unknown tool names are MCP protocol errors. HTTP authentication, Origin, session, body-size, and capacity failures can occur before a tool runs.
 
@@ -138,6 +154,7 @@ Clients that expose MCP prompts can request these templates. Every argument is o
 
 | Prompt | Arguments | Purpose |
 | --- | --- | --- |
+| `trace-code` | `projectPath`, `query`, `ref` | Find code, cite source lines, and review history at one revision |
 | `explore-project` | `projectPath` | Inspect a project's structure and context |
 | `find-my-work` | None | Find the current user's work |
 | `review-merge-request` | `projectPath`, `mrIid` | Review an MR, changes, and related context |

@@ -1,7 +1,7 @@
 {
   "name": "gitlab-mcp",
-  "description": "GitLab MCP server with GraphQL discovery and team activity tools",
-  "version": "4.0.0",
+  "description": "Search GitLab code, trace file history, review merge requests, manage issues, and summarize team activity",
+  "version": "4.1.0",
   "icon": "assets/logo.svg",
   "author": {
     "name": "Tim Pearson"
@@ -13,7 +13,7 @@
   "mcpServers": {
     "gitlab": {
       "command": "sh",
-      "args": ["-c", "cd \"$HOME\" && exec npx -y @ttpears/gitlab-mcp-server"]
+      "args": ["-c", "cd \"$HOME\" && exec npx -y @ttpears/gitlab-mcp-server@4.1.0"]
     }
   }
 }

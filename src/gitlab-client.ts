@@ -3370,14 +3370,20 @@ export class GitLabGraphQLClient {
   private async restRequest<T = any>(
     method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
-    options: { body?: any; query?: Record<string, any>; userConfig?: UserConfig; requiresWrite?: boolean } = {}
+    options: {
+      body?: any; query?: Record<string, any>; userConfig?: UserConfig; requiresWrite?: boolean;
+      onHeaders?: (headers: Headers) => void;
+    } = {}
   ): Promise<T> {
     const { baseUrl, token } = this.resolveRestAuth(options.userConfig, options.requiresWrite);
-    const url = new URL(`${baseUrl.replace(/\/$/, '')}/api/v4${path}`);
+    const root = new URL(baseUrl);
+    root.pathname = root.pathname.replace(/\/+$/, '') + '/api/v4';
+    root.search = root.hash = '';
+    const url = new URL(root.href + path);
     // Defense in depth: the URL constructor normalizes any ".." segments, so a
     // path that tried to traverse above /api/v4 would resolve elsewhere. Reject
     // anything that no longer sits under the API root before we issue the request.
-    if (url.pathname !== '/api/v4' && !url.pathname.startsWith('/api/v4/')) {
+    if (url.pathname !== root.pathname && !url.pathname.startsWith(root.pathname + '/')) {
       throw new Error(`Refusing REST request that escapes /api/v4: ${path}`);
     }
     if (options.query) {
@@ -3418,6 +3424,7 @@ export class GitLabGraphQLClient {
         });
       }
 
+      options.onHeaders?.(response.headers);
       if (response.status === 204) return undefined as unknown as T;
       const text = await response.text();
       return (text ? JSON.parse(text) : undefined) as T;
@@ -3651,6 +3658,46 @@ export class GitLabGraphQLClient {
     return this.restRequest('GET', `/projects/${encodedPath}/merge_requests/${encodeURIComponent(iid)}/closes_issues`, {
       userConfig,
     });
+  }
+
+  private async repositoryPage(
+    path: string,
+    params: { page: number; perPage: number },
+    query: Record<string, string | undefined>,
+    userConfig?: UserConfig,
+  ) {
+    const page = params.page;
+    const perPage = Math.min(params.perPage, this.config.maxPageSize);
+    let next: string | null = null;
+    const rows = await this.restRequest<unknown[]>('GET', path, {
+      query: { ...query, page, per_page: perPage }, userConfig,
+      onHeaders: headers => { next = headers.get('x-next-page'); },
+    });
+    if (!Array.isArray(rows) || rows.length > perPage) throw new Error('Unexpected GitLab repository page');
+    // Some proxies strip pagination headers. A full page then warrants one more read.
+    const nextPage = next === null ? (rows.length === perPage ? page + 1 : null) : (next ? Number(next) : null);
+    if (nextPage !== null && nextPage !== page + 1) throw new Error('Invalid GitLab X-Next-Page header');
+    return { rows, page, perPage, nextPage };
+  }
+
+  async searchCode(params: {
+    projectPath: string; searchTerm: string; ref?: string; page: number; perPage: number;
+  }, userConfig?: UserConfig) {
+    return this.repositoryPage('/projects/' + encodeURIComponent(params.projectPath) + '/search', params,
+      { scope: 'blobs', search: params.searchTerm, ref: params.ref }, userConfig);
+  }
+
+  async listRepositoryCommits(params: {
+    projectPath: string; ref?: string; path?: string; page: number; perPage: number;
+  }, userConfig?: UserConfig) {
+    return this.repositoryPage('/projects/' + encodeURIComponent(params.projectPath) + '/repository/commits', params,
+      { ref_name: params.ref, path: params.path }, userConfig);
+  }
+
+  async getRepositoryFile(projectPath: string, filePath: string, ref: string, userConfig?: UserConfig) {
+    const path = '/projects/' + encodeURIComponent(projectPath) + '/repository/files/' + encodeURIComponent(filePath);
+    const file = await this.restRequest<unknown>('GET', path, { query: { ref }, userConfig });
+    return { file, baseUrl: this.effectiveBaseUrl(userConfig) };
   }
 
   async searchNotes(

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fileExcerpt } from './repository.js';
 import { GitLabGraphQLClient } from './gitlab-client.js';
 import { validateUserConfig, type UserConfig } from './config.js';
 import {
@@ -808,6 +809,118 @@ const searchGroupsTool: Tool = {
       return result;
     }
     return result.groups;
+  },
+};
+
+const repositoryRead = {
+  requiresAuth: false,
+  requiresWrite: false,
+  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+};
+const repositoryPath = z.string().min(1).refine(path =>
+  !path.includes('\0') && path.split('/').every(part => part && part !== '.' && part !== '..'),
+  'Expected a relative path without empty or dot segments');
+const repositoryProject = repositoryPath.describe('Full GitLab project path, e.g. group/subgroup/project');
+const repositoryPageInput = {
+  projectPath: repositoryProject,
+  ref: z.string().trim().min(1).optional().describe('Git reference. Defaults to the project default branch.'),
+  page: z.number().int().min(1).max(2147483647).default(1).describe('Use nextPage from the previous result.'),
+  perPage: z.number().int().min(1).max(100).default(10).describe('Also capped by GITLAB_MAX_PAGE_SIZE.'),
+};
+const repositoryPageOutput = {
+  page: z.number().int().positive(), perPage: z.number().int().positive(),
+  nextPage: z.number().int().positive().nullable(),
+};
+const repositoryCredentials = (input: { userCredentials?: UserConfig }, userConfig?: UserConfig) =>
+  input.userCredentials ? validateUserConfig(input.userCredentials) : userConfig;
+
+const codeSearchHit = z.object({
+  path: z.string().min(1), ref: z.string().nullish(),
+  startline: z.number().int().nullish(), data: z.string().nullish(),
+});
+const repositoryCommit = z.object({
+  id: z.string(), title: z.string(), author_name: z.string(), committed_date: z.string(), web_url: z.string(),
+});
+
+const searchCodeTool: Tool = {
+  ...repositoryRead,
+  name: 'search_code',
+  title: 'Search Project Code',
+  description: 'Search GitLab project blobs for code or filenames. Returns short previews. Use get_file_lines to verify context and line numbers. Search and ref support depend on the GitLab search backend.',
+  inputSchema: withUserAuth(z.object({
+    ...repositoryPageInput,
+    searchTerm: z.string().trim().min(1).describe('GitLab code search text, e.g. parseConfig'),
+  }).strict()),
+  outputSchema: z.object({
+    ...repositoryPageOutput,
+    matches: z.array(z.object({
+      path: z.string(), ref: z.string().nullable(), startLine: z.number().int().nullable(),
+      preview: z.string(), previewTruncated: z.boolean(),
+    })),
+  }),
+  handler: async (input, client, userConfig) => {
+    const { rows, ...page } = await client.searchCode(input, repositoryCredentials(input, userConfig));
+    const matches = rows.map(row => {
+      const hit = codeSearchHit.parse(row);
+      const text = hit.data ?? '';
+      return {
+        path: hit.path, ref: hit.ref ?? null, startLine: hit.startline ?? null,
+        preview: text.slice(0, 512).replace(/[\uD800-\uDBFF]$/, ''), previewTruncated: text.length > 512,
+      };
+    });
+    return { ...page, matches };
+  },
+};
+
+const getFileLinesTool: Tool = {
+  ...repositoryRead,
+  name: 'get_file_lines',
+  title: 'Read File Lines',
+  description: 'Read a bounded UTF-8 excerpt with a commit permalink. Use nextStartLine and pass commitId as ref to continue at the same revision. Downloads the file from GitLab within the upstream response limit.',
+  inputSchema: withUserAuth(z.object({
+    projectPath: repositoryProject,
+    filePath: repositoryPath.describe('Repository-relative file path, e.g. src/config.ts'),
+    ref: z.string().trim().min(1).default('HEAD').describe('Branch, tag, or commit SHA.'),
+    startLine: z.number().int().min(1).default(1).describe('First source line, 1-based and inclusive.'),
+    lineCount: z.number().int().min(1).max(500).default(80).describe('Maximum lines to return within 32 KiB.'),
+  }).strict()),
+  outputSchema: z.object({
+    projectPath: z.string(), filePath: z.string(), ref: z.string(), commitId: z.string(), webUrl: z.string(),
+    startLine: z.number().int(), endLine: z.number().int(), content: z.string(),
+    nextStartLine: z.number().int().nullable(),
+  }),
+  handler: async (input, client, userConfig) => {
+    const file = await client.getRepositoryFile(input.projectPath, input.filePath, input.ref,
+      repositoryCredentials(input, userConfig));
+    return fileExcerpt(file, input);
+  },
+};
+
+const listRepositoryCommitsTool: Tool = {
+  ...repositoryRead,
+  name: 'list_repository_commits',
+  title: 'Repository Commit History',
+  description: 'List recent GitLab project commits, optionally scoped to a file or directory. Use a commit id as ref in get_file_lines for historical source.',
+  inputSchema: withUserAuth(z.object({
+    ...repositoryPageInput,
+    path: repositoryPath.optional().describe('Repository-relative file or directory to filter the history.'),
+  }).strict()),
+  outputSchema: z.object({
+    ...repositoryPageOutput,
+    commits: z.array(z.object({
+      id: z.string(), title: z.string(), authorName: z.string(), committedDate: z.string(), webUrl: z.string(),
+    })),
+  }),
+  handler: async (input, client, userConfig) => {
+    const { rows, ...page } = await client.listRepositoryCommits(input, repositoryCredentials(input, userConfig));
+    const commits = rows.map(row => {
+      const commit = repositoryCommit.parse(row);
+      return {
+        id: commit.id, title: commit.title, authorName: commit.author_name,
+        committedDate: commit.committed_date, webUrl: commit.web_url,
+      };
+    });
+    return { ...page, commits };
   },
 };
 
@@ -2656,6 +2769,9 @@ export const searchTools: Tool[] = [
   searchGroupsTool,
   searchLabelsTool,
   searchNotesTool,
+  searchCodeTool,
+  listRepositoryCommitsTool,
+  getFileLinesTool,
   browseRepositoryTool,
   getFileContentTool,
   listGroupMembersTool,

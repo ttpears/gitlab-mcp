@@ -6,6 +6,8 @@ const pkg = read('package.json');
 const lock = read('package-lock.json');
 const plugin = read('.claude-plugin/plugin.json');
 assert.equal(plugin.version, pkg.version, 'Claude plugin version must match package.json');
+assert.ok(plugin.mcpServers.gitlab.args.at(-1).endsWith(`${pkg.name}@${pkg.version}`),
+  'Claude plugin must launch the matching npm release');
 assert.equal(lock.version, pkg.version, 'Lockfile version must match package.json');
 assert.equal(lock.packages[''].version, pkg.version, 'Lockfile root package must match package.json');
 const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
