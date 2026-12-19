@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Use `projectPath` and `iid` for `update_merge_request` title and description changes when the GitLab `MergeRequestUpdateInput` schema exposes both fields.
+
 ### Security
 - Refresh development-only `semver` to 6.3.2 and 7.8.6 to address range-parsing denial of service (GHSA-rfgr-cjwv-66j6) and keep the full dependency audit passing.
 - Refresh locked `cross-spawn` to 7.1.2 to address Windows command/argument injection advisories in the MCP SDK dependency tree.

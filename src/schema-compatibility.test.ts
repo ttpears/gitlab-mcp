@@ -38,3 +38,40 @@ describe('GitLab issue mutation schema compatibility', () => {
     expect(seen).toEqual(['Schema contract test']);
   });
 });
+
+describe('GitLab mergeRequestUpdate input compatibility', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const id = 'gid://gitlab/MergeRequest/123';
+  it.each([
+    { fields: 'projectPath: ID!, iid: String!', identity: { projectPath: 'g/p', iid: '42' } },
+    { fields: 'mergeRequestId: ID!', identity: { mergeRequestId: id } },
+  ])('identifies the MR using $fields', async ({ fields, identity }) => {
+    const schema = buildSchema(`
+      type Query { project(fullPath: ID!): Project }
+      type Project { mergeRequest(iid: String!): MergeRequest }
+      type MergeRequest { id: ID!, iid: String!, title: String, description: String }
+      input MergeRequestUpdateInput { ${fields}, title: String, description: String }
+      type Payload { mergeRequest: MergeRequest, errors: [String!]! }
+      type Mutation { mergeRequestUpdate(input: MergeRequestUpdateInput!): Payload }
+    `);
+    const seen: unknown[] = [];
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const { query, variables } = JSON.parse(init!.body as string);
+      const result = await graphql({ schema, source: query, variableValues: variables, rootValue: {
+        project: { mergeRequest: { id } },
+        mergeRequestUpdate: ({ input }: { input: Record<string, string> }) => {
+          seen.push(input);
+          return { mergeRequest: { id, iid: '42', ...input }, errors: [] };
+        },
+      } });
+      return new Response(JSON.stringify(result), { headers: { 'Content-Type': 'application/json' } });
+    });
+
+    const client = new GitLabGraphQLClient(ConfigSchema.parse({}));
+    const changes = { title: 'Updated title', description: 'Updated description' };
+    const result = await client.updateMergeRequestComposite('g/p', '42', changes, { accessToken: 'user-test' });
+    expect(result.mergeRequestUpdate.errors).toEqual([]);
+    expect(seen).toEqual([{ ...identity, ...changes }]);
+  });
+});
