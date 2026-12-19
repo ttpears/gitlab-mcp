@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-19
+
+### Added
+- Search project code, read bounded file excerpts with commit permalinks, and inspect project or file history. All three read-only tools expose structured results.
+- Use the trace-code prompt to locate an implementation, verify source lines, and inspect history at a consistent commit.
+
 ### Fixed
+- Preserve the configured GitLab path prefix on REST requests for self-managed installations.
 - Use `projectPath` and `iid` for `update_merge_request` title and description changes when the GitLab `MergeRequestUpdateInput` schema exposes both fields.
 
 ### Security
@@ -292,7 +299,8 @@ Old env vars trigger a deprecation warning at startup and are otherwise ignored.
 For releases before 1.14.0 see the
 [GitHub releases page](https://github.com/ttpears/gitlab-mcp/releases).
 
-[Unreleased]: https://github.com/ttpears/gitlab-mcp/compare/v1.15.0...HEAD
+[Unreleased]: https://github.com/ttpears/gitlab-mcp/compare/v4.1.0...HEAD
+[4.1.0]: https://github.com/ttpears/gitlab-mcp/releases/tag/v4.1.0
 [1.15.0]: https://github.com/ttpears/gitlab-mcp/releases/tag/v1.15.0
 [1.14.1]: https://github.com/ttpears/gitlab-mcp/releases/tag/v1.14.1
 [1.14.0]: https://github.com/ttpears/gitlab-mcp/releases/tag/v1.14.0

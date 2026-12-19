@@ -19,7 +19,7 @@ Set a token in the shell that launches Claude Code. For read-only access:
 export GITLAB_URL=https://gitlab.com
 read -r -s -p 'GitLab read_api token: ' GITLAB_READ_TOKEN
 export GITLAB_READ_TOKEN
-claude mcp add --transport stdio gitlab -- npx -y @ttpears/gitlab-mcp-server@4.0.0
+claude mcp add --transport stdio gitlab -- npx -y @ttpears/gitlab-mcp-server@4.1.0
 ```
 
 The `read` command uses Bash and avoids placing the token itself in shell history. Start Claude Code from that shell so its child process inherits the environment. Do not have `GITLAB_TOKEN` set at the same time. Reconnect after changing credentials.
@@ -30,7 +30,7 @@ For project-scoped configuration, place the `mcpServers` object from the [README
 
 ### Desktop extension bundle
 
-Download `gitlab-mcp-community-4.0.0.mcpb` from the [4.0.0 release](https://github.com/ttpears/gitlab-mcp/releases/tag/v4.0.0) and install it through Claude Desktop's extension interface. Enter your GitLab base URL and PAT when prompted. The bundle marks the token as sensitive for the client's secure storage.
+Download `gitlab-mcp-community-4.1.0.mcpb` from the [4.1.0 release](https://github.com/ttpears/gitlab-mcp/releases/tag/v4.1.0) and install it through Claude Desktop's extension interface. Enter your GitLab base URL and PAT when prompted. The bundle marks the token as sensitive for the client's secure storage.
 
 The bundle passes the PAT as `GITLAB_TOKEN`; an upstream `read_api` token still cannot write. To enforce the server's separate read-only fallback policy, use manual configuration with `GITLAB_READ_TOKEN`.
 
@@ -63,7 +63,7 @@ VS Code uses a `servers` object in `.vscode/mcp.json`, rather than Claude's `mcp
     "gitlab": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@ttpears/gitlab-mcp-server@4.0.0"],
+      "args": ["-y", "@ttpears/gitlab-mcp-server@4.1.0"],
       "env": {
         "GITLAB_URL": "https://gitlab.com",
         "GITLAB_READ_TOKEN": "${input:gitlab-pat}"
@@ -80,7 +80,7 @@ Use [mcp.json](../mcp.json) as a generic stdio configuration. It is a client con
 To avoid downloading the package at each cold start:
 
 ```bash
-npm install -g @ttpears/gitlab-mcp-server@4.0.0
+npm install -g @ttpears/gitlab-mcp-server@4.1.0
 ```
 
 Then use `"command": "gitlab-mcp-server"` with no arguments. Environment settings stay the same.
@@ -88,7 +88,7 @@ Then use `"command": "gitlab-mcp-server"` with no arguments. Environment setting
 To inspect the server interactively, export the GitLab environment settings first, then run:
 
 ```bash
-npx @modelcontextprotocol/inspector npx -y @ttpears/gitlab-mcp-server@4.0.0
+npx @modelcontextprotocol/inspector npx -y @ttpears/gitlab-mcp-server@4.1.0
 ```
 
 The [Inspector configuration example](../mcp-inspector.example.json) also works with Inspector's `--config` and `--server gitlab` options. Inspector opens its own local UI; the MCP server continues to use stdio.

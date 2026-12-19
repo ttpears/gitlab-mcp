@@ -1,12 +1,18 @@
-# Upgrading to 4.0
+# Upgrading to 4.1
 
 [Documentation home](../README.md) · [Changelog](../CHANGELOG.md) · [Operations](deployment.md)
 
-Version 4.0 adds breaking runtime, OAuth-state, and capacity changes. Plan a client reconnection window. Documentation-only changes do not require a package version bump.
+## From 4.0
+
+Update your installation to 4.1.0 and reconnect your client to refresh tool discovery. The [repository tools](usage.md#trace-code-and-history) and trace-code prompt work with existing read credentials. OAuth storage and configuration remain compatible. Keep the same Redis namespace and encryption key.
+
+## From earlier major versions
+
+Version 4.0 introduced breaking runtime, OAuth storage, and capacity changes. Plan a client reconnection window and follow the migration steps below.
 
 ## Upgrade checklist
 
-1. Use **Node.js 22 or later** for npm installations. Update your package/client pin to `@ttpears/gitlab-mcp-server@4.0.0` or your container image to `ghcr.io/ttpears/gitlab-mcp:4.0.0`. The container includes Node.js 24 and targets Linux amd64.
+1. Use **Node.js 22 or later** for npm installations. Update your package/client pin to `@ttpears/gitlab-mcp-server@4.1.0` or your container image to `ghcr.io/ttpears/gitlab-mcp:4.1.0`. The container includes Node.js 24 and targets Linux amd64.
 2. Review fallback credentials. `GITLAB_TOKEN` permits reads and writes; `GITLAB_READ_TOKEN` permits reads only. Set at most one. Remove `GITLAB_AUTH_MODE` and `GITLAB_SHARED_ACCESS_TOKEN`; they have been ignored since 1.14.0.
 3. Review [capacity settings](configuration.md). HTTP sessions, request rate/concurrency, upstream queue size/wait, and response sizes now have finite defaults. Handle HTTP 429 with backoff and `Retry-After`.
 4. For OAuth with Redis, perform the state migration below before starting v4. For in-memory OAuth, expect all users to sign in again after restart.
@@ -32,7 +38,7 @@ Use a dedicated Redis ACL and a memory quota with `noeviction`. Losing OAuth sta
 - Keep the same bearer on every HTTP request in a session. PAT rotation, OAuth refresh, process restarts, and expired sessions require fresh initialization after HTTP 404.
 - Reads can retry transient failures; writes are not automatically replayed. Verify the GitLab result before manually retrying a write after a timeout.
 - Upstream responses exceeding the configured byte cap fail explicitly. Reduce page size or narrow the query/context when necessary.
-- Stable object results on ten tools have declared output schemas; clients should still inspect `isError` and handle instance-specific extra fields.
+- Stable object results on thirteen tools have declared output schemas; clients should still inspect `isError` and handle instance-specific extra fields.
 
 ## Rollback considerations
 
