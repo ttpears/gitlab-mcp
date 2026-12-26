@@ -4,7 +4,7 @@
 
 ## From 4.0
 
-Update your installation to 4.1.0 and reconnect your client to refresh tool discovery. The [repository tools](usage.md#trace-code-and-history) and trace-code prompt work with existing read credentials. OAuth storage and configuration remain compatible. Keep the same Redis namespace and encryption key.
+Update your installation to 4.1.1 and reconnect your client to refresh tool discovery. The [repository tools](usage.md#trace-code-and-history) and trace-code prompt work with existing read credentials. OAuth storage and configuration remain compatible. Keep the same Redis namespace and encryption key.
 
 ## From earlier major versions
 
@@ -12,7 +12,7 @@ Version 4.0 introduced breaking runtime, OAuth storage, and capacity changes. Pl
 
 ## Upgrade checklist
 
-1. Use **Node.js 22 or later** for npm installations. Update your package/client pin to `@ttpears/gitlab-mcp-server@4.1.0` or your container image to `ghcr.io/ttpears/gitlab-mcp:4.1.0`. The container includes Node.js 24 and targets Linux amd64.
+1. Use **Node.js 22 or later** for npm installations. Update your package/client pin to `@ttpears/gitlab-mcp-server@4.1.1` or your container image to `ghcr.io/ttpears/gitlab-mcp:4.1.1`. The container includes Node.js 24 and targets Linux amd64.
 2. Review fallback credentials. `GITLAB_TOKEN` permits reads and writes; `GITLAB_READ_TOKEN` permits reads only. Set at most one. Remove `GITLAB_AUTH_MODE` and `GITLAB_SHARED_ACCESS_TOKEN`; they have been ignored since 1.14.0.
 3. Review [capacity settings](configuration.md). HTTP sessions, request rate/concurrency, upstream queue size/wait, and response sizes now have finite defaults. Handle HTTP 429 with backoff and `Retry-After`.
 4. For OAuth with Redis, perform the state migration below before starting v4. For in-memory OAuth, expect all users to sign in again after restart.

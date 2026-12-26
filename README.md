@@ -20,7 +20,7 @@ Requires **Node.js 22 or later**. CI covers Node.js 22 and 24; the container use
   "mcpServers": {
     "gitlab": {
       "command": "npx",
-      "args": ["-y", "@ttpears/gitlab-mcp-server@4.1.0"],
+      "args": ["-y", "@ttpears/gitlab-mcp-server@4.1.1"],
       "env": {
         "GITLAB_URL": "https://gitlab.com",
         "GITLAB_READ_TOKEN": "glpat-replace-locally"
@@ -39,7 +39,7 @@ For writes, **replace** `GITLAB_READ_TOKEN` with `GITLAB_TOKEN` and use an `api`
 | Use case | Setup |
 | --- | --- |
 | Claude Code, Claude Desktop, VS Code, or another local client | [Client installation](docs/installation.md) |
-| Claude Desktop bundle | Download `gitlab-mcp-community-4.1.0.mcpb` from the [4.1.0 release](https://github.com/ttpears/gitlab-mcp/releases/tag/v4.1.0) |
+| Claude Desktop bundle | Download `gitlab-mcp-community-4.1.1.mcpb` from the [4.1.1 release](https://github.com/ttpears/gitlab-mcp/releases/tag/v4.1.1) |
 | LibreChat with each user's PAT | [LibreChat guide](docs/installation.md#librechat) and [YAML example](librechat.example.yml) |
 | Shared remote server with GitLab sign-in | [OAuth setup](docs/authentication.md#oauth-for-remote-users) |
 | Docker or a reverse proxy | [Deployment and operations](docs/deployment.md) |
@@ -51,7 +51,7 @@ For a local HTTP smoke test without a shared token:
 docker run --rm --name gitlab-mcp \
   -p 127.0.0.1:8008:8008 \
   -e GITLAB_URL=https://gitlab.com \
-  ghcr.io/ttpears/gitlab-mcp:4.1.0
+  ghcr.io/ttpears/gitlab-mcp:4.1.1
 ```
 
 Connect an MCP client to `http://localhost:8008/` and send `Authorization: Bearer <your-GitLab-PAT>` on every request. `curl http://localhost:8008/health` checks liveness. The published image currently targets Linux **amd64**. Configure HTTPS and user authentication before remote use; see the deployment guide.

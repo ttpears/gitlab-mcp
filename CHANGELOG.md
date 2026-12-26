@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.1] - 2026-12-26
+
+### Changed
+- Update ioredis to 6.2.0 and Hono to 4.13.28 in the lockfile.
+- Refresh the Node 24 Alpine image pin, Node type definitions and tsx. Existing configuration and Redis data remain compatible.
+
 ## [4.1.0] - 2026-12-19
 
 ### Added
@@ -299,7 +305,8 @@ Old env vars trigger a deprecation warning at startup and are otherwise ignored.
 For releases before 1.14.0 see the
 [GitHub releases page](https://github.com/ttpears/gitlab-mcp/releases).
 
-[Unreleased]: https://github.com/ttpears/gitlab-mcp/compare/v4.1.0...HEAD
+[Unreleased]: https://github.com/ttpears/gitlab-mcp/compare/v4.1.1...HEAD
+[4.1.1]: https://github.com/ttpears/gitlab-mcp/releases/tag/v4.1.1
 [4.1.0]: https://github.com/ttpears/gitlab-mcp/releases/tag/v4.1.0
 [1.15.0]: https://github.com/ttpears/gitlab-mcp/releases/tag/v1.15.0
 [1.14.1]: https://github.com/ttpears/gitlab-mcp/releases/tag/v1.14.1
