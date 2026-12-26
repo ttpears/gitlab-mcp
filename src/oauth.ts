@@ -132,6 +132,20 @@ function pkceChallenge(verifier: string): string {
   return base64url(createHash('sha256').update(verifier).digest());
 }
 
+function consentPolicy(redirectUri: string): string {
+  // Chromium checks the redirect after the consent POST against form-action too.
+  // The SDK matched this URI to the client, but registration data is untrusted.
+  const url = new URL(redirectUri);
+  let action = "'self'";
+  if ((url.protocol === 'https:' || url.protocol === 'http:') &&
+      /^[a-z0-9.-]+$/i.test(url.hostname) && !url.username && !url.password) {
+    // Exclude query/fragment data and escape CSP directive and policy separators.
+    const path = url.pathname.replace(/;/g, '%3B').replace(/,/g, '%2C');
+    action += ` ${url.origin}${path}`;
+  }
+  return `default-src 'none'; form-action ${action}; frame-ancestors 'none'; base-uri 'none'`;
+}
+
 /** Dynamic Client Registration store backed by the KvStore. */
 class KvClientsStore implements OAuthRegisteredClientsStore {
   constructor(private readonly store: KvStore) {}
@@ -222,9 +236,8 @@ export class GitLabOAuthProvider implements OAuthServerProvider {
   }
 
   /**
-   * Step 2: GitLab redirects the browser back to our fixed callback. We exchange
-   * the GitLab code for GitLab tokens, mint a one-time MCP authorization code, and
-   * redirect the browser to the original MCP client's redirect URI.
+   * Step 2: Exchange the GitLab code and ask the user to approve this client.
+   * Only handleConsent can issue the one-time MCP authorization code.
    *
    * Mount as: app.get(callbackPath, (req, res) => provider.handleGitLabCallback(req, res))
    */
@@ -306,9 +319,11 @@ export class GitLabOAuthProvider implements OAuthServerProvider {
     });
     const registered = await this.clients.getClient(pending.clientId);
     res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Referrer-Policy', 'no-referrer');
+    // no-referrer makes browsers send Origin: null on the same-origin form POST.
+    // strict-origin preserves Origin without sending the GitLab code or state.
+    res.setHeader('Referrer-Policy', 'strict-origin');
     res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Content-Security-Policy', "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+    res.setHeader('Content-Security-Policy', consentPolicy(pending.clientRedirectUri));
     res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Authorize GitLab access</title>
 <h1>Allow this application to access GitLab?</h1>
 <p>Application: <strong>${escapeHtml(registered?.client_name || pending.clientId)}</strong></p>

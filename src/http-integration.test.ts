@@ -261,10 +261,20 @@ describe('Streamable HTTP sessions and credentials', () => {
     const callback = await fetch(endpoint + '/gitlab/callback?' + new URLSearchParams({ code: 'gitlab-code', state: gitlabAuth.searchParams.get('state')! }), { redirect: 'manual' });
     expect(callback.status).toBe(200);
     const page = await callback.text();
+    expect(callback.headers.get('referrer-policy')).toBe('strict-origin');
+    expect(callback.headers.get('content-security-policy')).toContain("form-action 'self' https://client.example/callback;");
     expect(callback.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
     const consentId = page.match(/name="consent" value="([^"]+)"/)![1];
     const csrf = page.match(/name="csrf" value="([^"]+)"/)![1];
     const cookie = callback.headers.get('set-cookie')!.split(';')[0];
+    for (const origin of ['null', 'https://client.example']) {
+      const rejected = await fetch(endpoint + '/oauth/consent', { method: 'POST', redirect: 'manual',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie, Origin: origin },
+        body: new URLSearchParams({ consent: consentId, csrf, decision: 'allow' }),
+      });
+      expect(rejected.status).toBe(403);
+      await rejected.text();
+    }
     const unbound = await fetch(endpoint + '/oauth/consent', { method: 'POST', redirect: 'manual',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: endpoint },
       body: new URLSearchParams({ consent: consentId, csrf, decision: 'allow' }),
@@ -276,6 +286,7 @@ describe('Streamable HTTP sessions and credentials', () => {
       body: new URLSearchParams({ consent: consentId, csrf, decision: 'allow' }),
     });
     expect(approved.status).toBe(302);
+    expect(approved.headers.get('referrer-policy')).toBe('no-referrer');
     await approved.text();
     const clientRedirect = new URL(approved.headers.get('location')!);
     expect(clientRedirect.searchParams.get('state')).toBe('test-state');
