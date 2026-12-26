@@ -23,10 +23,11 @@ describe('per-client OAuth consent', () => {
   });
   afterEach(() => { provider.dispose(); jest.restoreAllMocks(); });
 
-  async function consentPage() {
-    await provider.clientsStore.registerClient!(client);
+  async function consentPage(redirectUri = client.redirect_uris[0]) {
+    const registered = { ...client, redirect_uris: [redirectUri, 'https://unused.test/other'] };
+    await provider.clientsStore.registerClient!(registered);
     const auth = response();
-    await provider.authorize(client, { redirectUri: client.redirect_uris[0], codeChallenge: 'challenge', state: 'original-state' }, auth as any);
+    await provider.authorize(registered, { redirectUri, codeChallenge: 'challenge', state: 'original-state' }, auth as any);
     const state = new URL(auth.redirectTo).searchParams.get('state')!;
     const page = response();
     await provider.handleGitLabCallback({ query: { code: 'gitlab-code', state } } as any, page as any);
@@ -47,6 +48,23 @@ describe('per-client OAuth consent', () => {
     expect(page.headers['Cache-Control']).toBe('no-store');
     expect(page.cookies).toHaveProperty('__Host-mcp-consent');
   });
+
+  it.each([
+    ['https://client.test/callback?tenant=private', 'https://client.test/callback'],
+    ['http://127.0.0.1:49152/oauth', 'http://127.0.0.1:49152/oauth'],
+    ['https://client.test/a;b,c', 'https://client.test/a%3Bb%2Cc'],
+  ])('limits form redirects to the selected web callback for %s', async (redirectUri, source) => {
+    const { page } = await consentPage(redirectUri);
+    expect(page.headers['Referrer-Policy']).toBe('strict-origin');
+    expect(page.headers['Content-Security-Policy']).toBe(
+      `default-src 'none'; form-action 'self' ${source}; frame-ancestors 'none'; base-uri 'none'`);
+  });
+
+  it.each(['https://*.test/return', 'https://client.test;foo/return', 'data:text/plain,test'])(
+    'does not interpolate unsafe CSP sources from %s', async redirectUri => {
+      const { page } = await consentPage(redirectUri);
+      expect(page.headers['Content-Security-Policy']).toContain("form-action 'self';");
+    });
 
   it.each(['missing-cookie', 'wrong-cookie', 'wrong-csrf'])('rejects %s without consuming legitimate consent', async mode => {
     const { consent, csrf, cookie } = await consentPage();

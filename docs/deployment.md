@@ -22,7 +22,7 @@ docker run -d --name gitlab-mcp \
   --restart unless-stopped \
   -p 127.0.0.1:8008:8008 \
   -e GITLAB_URL=https://gitlab.com \
-  ghcr.io/ttpears/gitlab-mcp:4.1.1
+  ghcr.io/ttpears/gitlab-mcp:4.1.2
 curl --fail http://localhost:8008/health
 docker logs --tail 50 gitlab-mcp
 ```
@@ -33,7 +33,7 @@ To run with npm instead:
 
 ```bash
 MCP_TRANSPORT=http GITLAB_MCP_PORT=8008 NODE_ENV=production \
-  npx -y @ttpears/gitlab-mcp-server@4.1.1
+  npx -y @ttpears/gitlab-mcp-server@4.1.2
 ```
 
 The HTTP listener binds through Express without a configurable loopback-only host. Apply host firewall or proxy/container network controls when running outside Docker.
@@ -65,6 +65,8 @@ location / {
 Set `MCP_SERVER_URL=https://gitlab-mcp.example.com` for the public origin. For OAuth, forward **all paths**, including `/.well-known/…`, `/register`, `/authorize`, `/token`, `/revoke`, `/oauth/consent`, and the GitLab callback; proxying only `/mcp` is insufficient.
 
 Configure `TRUST_PROXY` to the real trusted hops/subnets. `TRUST_PROXY=1` is appropriate only if there is exactly one trusted proxy on every route and clients cannot reach the backend directly. An overly broad value lets callers forge their apparent address; no trust behind a proxy makes users share the proxy IP's rate allowance.
+
+Preserve the callback's `Referrer-Policy` and `Content-Security-Policy` response headers. The consent form needs `strict-origin` for its same-origin POST, and the server includes the selected web callback in `form-action` for the return to the client. Remove proxy overrides for these headers when upgrading to 4.1.2. Leave `null` out of `MCP_ALLOWED_ORIGINS`.
 
 For a browser client on a separate origin, add that exact origin to `MCP_ALLOWED_ORIGINS`. Do not add redirect paths or assume CORS provides access control. Native clients can connect without `Origin`.
 
