@@ -35,7 +35,7 @@ The upstream timeout starts after a request acquires a concurrency slot. Queue w
 | `MCP_ALLOWED_ORIGINS` | Unset | Extra comma-separated browser origins, e.g. `https://client.example.com`; no URL paths |
 | `TRUST_PROXY` | Unset/untrusted | Express trust-proxy setting: hop count, Boolean, or IP/subnet list matching your proxy topology |
 | `MCP_MAX_SESSIONS` | `1000` | Global session cap including pending reservations; at least 1 |
-| `MCP_MAX_SESSIONS_PER_IDENTITY` | `10` | Sessions per bearer identity; callers without a bearer share an identity; at least 1 |
+| `MCP_MAX_SESSIONS_PER_IDENTITY` | `100` | Sessions per bearer identity, including idle sessions awaiting cleanup (10-minute idle timeout); callers without a bearer share an identity; at least 1 |
 | `MCP_REQUESTS_PER_MINUTE` | `240` | Requests per credential; per-IP allowance is five times this; at least 1 |
 | `MCP_MAX_INFLIGHT_PER_IDENTITY` | `8` | Simultaneous requests per credential; per-IP allowance is five times this; at least 1 |
 | `MCP_MAX_INFLIGHT_REQUESTS` | `256` | Global simultaneous HTTP requests; at least 1 |

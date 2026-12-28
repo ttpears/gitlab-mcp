@@ -21,6 +21,8 @@ describe('Streamable HTTP sessions and credentials', () => {
   beforeEach(async () => {
     previousEnv = process.env;
     process.env = { ...previousEnv, NODE_ENV: 'production' };
+    delete process.env.MCP_MAX_SESSIONS_PER_IDENTITY;
+    delete process.env.MCP_MAX_SESSIONS;
     delete process.env.GITLAB_TOKEN;
     delete process.env.GITLAB_READ_TOKEN;
     delete process.env.GITLAB_MCP_OAUTH;
@@ -106,6 +108,13 @@ describe('Streamable HTTP sessions and credentials', () => {
   const initBody = { jsonrpc: '2.0', id: 1, method: 'initialize', params: {
     protocolVersion: LATEST_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: 'limits-test', version: '1' },
   } };
+
+  it('allows a client to open more than ten sessions during the idle window by default', async () => {
+    for (let i = 0; i < 12; i++) {
+      const { response } = await request(initBody, 'alice');
+      expect(response.status).toBe(200);
+    }
+  });
 
   it('enforces the per-identity session cap even for concurrent anonymous initialization', async () => {
     await restartWith({ MCP_MAX_SESSIONS_PER_IDENTITY: '2' });
